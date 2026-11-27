@@ -6,16 +6,48 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+*.whl
+dist/
+build/
 
-# Local environment & keys (NEVER commit secrets)
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
 .env
 .env.*
+!.env.example
 .local_keys/
 *.pem
 *.key
+secrets/
+*.secret
 
-# Runtime demo/sandbox artifacts
+# Runtime vault and sandbox
 runtime_vault/
 runtime_sandbox/
+sandbox/
+vault_storage/
+quarantine/
+metadata/
+logs/
+
+# Database files
 *.db
+*.sqlite
 *.sqlite3
+
+# IDE and editor
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.log
