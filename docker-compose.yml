@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # Floci Cloud Emulator Service (provides local S3 and KMS emulation on port 4566)
+  floci:
+    image: floci/floci:latest
+    container_name: student-vault-floci
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,kms
+      - DEFAULT_REGION=us-east-1
+    volumes:
+      - floci_data:/var/lib/floci
+    restart: unless-stopped
+
+  # Student Vault Defense & Recovery Web Application
+  student-vault:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: student-vault-app
+    depends_on:
+      - floci
+    ports:
+      - "5000:5000"
+    environment:
+      - FLOCI_ENV=true
+      - FLOCI_ENDPOINT_URL=http://floci:4566
+      - FLOCI_BUCKET_NAME=student-vault-backups
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+      - VAULT_STORAGE_MODE=floci_cloud_storage_adapter
+    volumes:
+      - ./runtime_vault:/app/runtime_vault
+      - ./evidence:/app/evidence
+    restart: unless-stopped
+
+volumes:
+  floci_data:

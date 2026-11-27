@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Vault - Defense & Recovery Centre</title>
+    
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Separate Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+
+    <input type="hidden" id="currentStudentIdHidden" value="{{ student_id }}">
+
+    <!-- TOP NAVIGATION -->
+    <header class="top-nav">
+        <div class="nav-brand">
+            <div class="brand-logo">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2l8 4.5v6c0 5.25-3.5 10-8 11.5-4.5-1.5-8-6.25-8-11.5v-6L12 2z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"></path>
+                </svg>
+            </div>
+            <div class="brand-titles">
+                <h1>Student Vault <span style="font-size:11px; background:rgba(56,189,248,0.15); color:var(--cyan); padding:2px 7px; border-radius:12px;">v1.0 DEFENSE</span></h1>
+                <p>BMSCE • Ransomware Rescue & Digital Resilience</p>
+            </div>
+        </div>
+
+        <div class="status-beacon-wrap">
+            <div class="system-pill">
+                <span class="beacon-dot" id="systemBeacon"></span>
+                <span id="systemStatusText">ONLINE (AES-256-GCM)</span>
+            </div>
+
+            <div class="actor-badge">
+                <span>{{ student_name if student_name else 'Student' }} &bull; {{ student_id }}</span>
+                <span class="two-fa-tag">2FA ACTIVE ✓</span>
+            </div>
+
+            <button class="btn-nav-action" onclick="runAutomatedSweep()" title="Trigger scheduled backup sweep">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                <span>Sweep Vault</span>
+            </button>
+
+            <button class="btn-nav-action btn-logout" onclick="location.href='/logout'">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                </svg>
+                <span>Logout</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN BODY -->
+    <main class="main-content">
+
+        <!-- METRICS ROW -->
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-icon-wrap cyan">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div class="metric-info">
+                    <h4>Tracked Files</h4>
+                    <div class="metric-value" id="statFiles">0</div>
+                    <div class="metric-caption">Monitored student files</div>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon-wrap emerald">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7M4 7c0-2 1.5-3 3.5-3h9c2 0 3.5 1 3.5 3M4 7h16m-8 4v5m0 0l-2-2m2 2l2-2"></path>
+                    </svg>
+                </div>
+                <div class="metric-info">
+                    <h4>Encrypted Backups</h4>
+                    <div class="metric-value" id="statBackups">0</div>
+                    <div class="metric-caption">Immutable AES-GCM blobs</div>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon-wrap amber">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                    </svg>
+                </div>
+                <div class="metric-info">
+                    <h4>Vault Integrity</h4>
+                    <div class="metric-value" id="statIntegrity">100%</div>
+                    <div class="metric-caption">SHA-256 match rate</div>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon-wrap indigo">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <div class="metric-info">
+                    <h4>Threat Posture</h4>
+                    <div class="metric-value" id="statThreat">SECURED</div>
+                    <div class="metric-caption">Zero locked threats</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NAVIGATION TABS -->
+        <nav class="tabs-header">
+            <button class="tab-btn active" onclick="switchTab('tabFiles')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                </svg>
+                <span>Files & Snapshots</span>
+            </button>
+
+            <button class="tab-btn" onclick="switchTab('tabUpload')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+                <span>Upload & Ingest</span>
+            </button>
+
+            <button class="tab-btn" onclick="switchTab('tabIntegrity')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                </svg>
+                <span>Integrity Studio</span>
+            </button>
+
+            <button class="tab-btn" onclick="switchTab('tabRecovery')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                <span>Recovery Centre</span>
+            </button>
+
+            <button class="tab-btn" onclick="switchTab('tabThreat')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+                <span>Attack & Defense Lab</span>
+            </button>
+
+            <button class="tab-btn" onclick="switchTab('tabAudit')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                </svg>
+                <span>Security Audit Logs</span>
+            </button>
+        </nav>
+
+        <!-- TAB 1: FILES & SNAPSHOTS -->
+        <div id="tabFiles" class="tab-pane active">
+            <div class="glass-card">
+                <div class="glass-card-header">
+                    <div class="glass-card-title">
+                        <h3>Registered Vault Files</h3>
+                        <p>Academic documents tracked under encrypted snapshot protection</p>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="fileSearchInput" class="text-input" placeholder="Search files..." style="max-width:200px;" oninput="filterFilesTable()">
+                        <button class="btn btn-secondary btn-sm" onclick="loadFiles()">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                            <span>Refresh</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="cyber-table" id="filesTable">
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>File ID</th>
+                                <th>Latest Version</th>
+                                <th>Known Good Hash</th>
+                                <th>Security State</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filesTableBody">
+                            <tr>
+                                <td colspan="6" class="empty-state">
+                                    <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                    </svg>
+                                    <p>Loading vault documents...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: UPLOAD & INGEST -->
+        <div id="tabUpload" class="tab-pane">
+            <div class="glass-card">
+                <div class="glass-card-header">
+                    <div class="glass-card-title">
+                        <h3>Secure File Ingestion</h3>
+                        <p>Upload a document to compute cryptographic hash and store AES-256-GCM encrypted snapshot</p>
+                    </div>
+                </div>
+
+                <form id="uploadForm">
+                    <input type="file" id="fileInput" name="file" style="display:none;" onchange="handleFileChosen(this)">
+                    <div class="dropzone-box" id="dropzone" onclick="pickUploadFile()">
+                        <div class="dropzone-icon">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                        </div>
+                        <h4>Click or drag & drop files here</h4>
+                        <p>Supported documents: .txt, .md, .pdf, .docx, .csv, .json, .py, .java, .c, .cpp, .png, .jpg, .zip</p>
+                    </div>
+
+                    <div id="fileChosenBanner" class="file-chosen-banner">
+                        <span id="chosenFileName">No file selected</span>
+                        <span id="chosenFileSize" style="color:var(--text-muted); font-size:12px;"></span>
+                    </div>
+
+                    <div class="form-row" style="margin-top:20px;">
+                        <div class="form-col">
+                            <label class="field-label">Custom Subpath (Optional)</label>
+                            <input type="text" name="relative_path" class="text-input" placeholder="e.g. assignments/semester_notes.txt">
+                        </div>
+                        <div class="form-col" style="display:flex; align-items:flex-end;">
+                            <button type="submit" class="btn btn-emerald" id="btnUploadSubmit" style="width:100%; height:42px;">
+                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                                </svg>
+                                <span>Encrypt & Ingest to Vault</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TAB 3: INTEGRITY STUDIO -->
+        <div id="tabIntegrity" class="tab-pane">
+            <!-- LOCAL COMPUTER FILE COMPARISON CARD -->
+            <div class="glass-card" style="border-color: rgba(56, 189, 248, 0.3);">
+                <div class="glass-card-header">
+                    <div class="glass-card-title">
+                        <h3>Check a File From Your Computer</h3>
+                        <p>Modified a file on your Desktop/Downloads? Select it below to compare its SHA-256 hash against the Vault's encrypted backup</p>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="field-label">1. Original File in Vault</label>
+                        <select id="localCompareFileSelect" class="select-input">
+                            <option value="">-- Choose tracked vault file --</option>
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label class="field-label">2. Pick File From Your Computer</label>
+                        <input type="file" id="localCompareInput" class="text-input" style="padding:7px 12px;">
+                    </div>
+                    <div class="form-col" style="display:flex; align-items:flex-end;">
+                        <button class="btn" onclick="compareLocalFileHash()" style="width:100%; height:40px;">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>Check For Tampering</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="localCompareResult" style="display:none; margin-top:16px; padding:16px; border-radius:10px;"></div>
+            </div>
+
+            <div class="glass-card">
+                <div class="glass-card-header">
+                    <div class="glass-card-title">
+                        <h3>Sandbox Vault Integrity Audit</h3>
+                        <p>Verify live sandbox copies stored in <code>runtime_vault/sandbox/{{ student_id }}/</code></p>
+                    </div>
+                    <button class="btn btn-emerald" onclick="verifyAllVaultFiles()">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                        <span>Audit All Sandbox Files</span>
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="cyber-table">
+                        <thead>
+                            <tr>
+                                <th>File ID</th>
+                                <th>Integrity State</th>
+                                <th>Live Hash</th>
+                                <th>Expected Snapshot Hash</th>
+                                <th>Audit Time</th>
+                                <th>Diagnostic Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="integrityTableBody">
+                            <tr>
+                                <td colspan="6" class="empty-state">
+                                    <p>Click "Audit All Files Now" or verify individual files to view integrity telemetry.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: RECOVERY CENTRE -->
+        <div id="tabRecovery" class="tab-pane">
+            <div class="glass-card">
+                <div class="glass-card-header">
+                    <div class="glass-card-title">
+                        <h3>Cryptographic Recovery Centre</h3>
+                        <p>Restore verified snapshot, quarantine corrupted file, and verify post-recovery hash</p>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="field-label">Target File</label>
+                        <select id="recoveryFileSelect" class="select-input" onchange="onRecoveryFileSelected(this.value)">
+                            <option value="">-- Choose a tracked file --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-col">
+                        <label class="field-label">Manual File ID Override</label>
+                        <input type="text" id="recoveryFileIdInput" class="text-input" placeholder="file-xxxxxxxx">
+                    </div>
+
+                    <div class="form-col" style="display:flex; align-items:flex-end;">
+                        <button class="btn btn-secondary" onclick="loadVersionsForRecovery()" style="width:100%; height:40px;">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            <span>Load Snapshots</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Available Snapshots for Selected File -->
+                <div id="versionsSection" style="margin-top:20px; display:none;">
+                    <h4 style="font-size:14px; color:var(--cyan); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.5px;">Available Immutable Backup Snapshots</h4>
+                    <div class="table-responsive">
+                        <table class="cyber-table">
+                            <thead>
+                                <tr>
+                                    <th>Version</th>
+                                    <th>Version ID</th>
+                                    <th>Trigger Reason</th>
+                                    <th>Plaintext SHA-256</th>
+                                    <th>Encrypted Size</th>
+                                    <th>Created At</th>
+                                    <th>Recovery Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="versionsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Restoration Audit History -->
+                <div style="margin-top:32px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <h4 style="font-size:14px; color:var(--text-heading); text-transform:uppercase; letter-spacing:0.5px;">Restoration Audit History</h4>
+                        <button class="btn btn-secondary btn-sm" onclick="loadRestorationHistory()">Refresh History</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="cyber-table">
+                            <thead>
+                                <tr>
+                                    <th>Restoration ID</th>
+                                    <th>File ID</th>
+                                    <th>Version</th>
+                                    <th>Outcome</th>
+                                    <th>Post-Restore Hash</th>
+                                    <th>Forensic Quarantine Evidence</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="restorationsTableBody">
+                                <tr><td colspan="7" class="empty-state"><p>No restoration events recorded yet.</p></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: ATTACK & DEFENSE LAB -->
+        <div id="tabThreat" class="tab-pane">
+            <div class="glass-card">
+                <div class="glass-card-header">
+                    <div class="glass-card-title">
+                        <h3>Ransomware Attack & Defense Demonstration Lab</h3>
+                        <p>Simulate unauthorized tampering, verify threat lockdown, and trigger automated defensive quarantine</p>
+                    </div>
+                </div>
+
+                <div style="background:rgba(244,63,94,0.06); border:1px solid rgba(244,63,94,0.25); border-radius:10px; padding:18px; margin-bottom:24px;">
+                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+                        <svg width="22" height="22" color="var(--rose)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        <h4 style="color:#ffffff; font-size:15px; font-weight:700;">Simulate Ransomware Incident or File Tampering</h4>
+                    </div>
+                    <p style="font-size:13px; color:var(--text-muted); line-height:1.5;">
+                        <strong>Important:</strong> When you upload a file, a live copy is placed in the isolated vault sandbox (<code>runtime_vault/sandbox/{{ student_id }}/</code>).
+                        Editing the original file on your Desktop/Downloads will <em>not</em> affect the sandbox copy. Use the simulation controls below to corrupt the live sandbox file directly, then run <strong>Integrity Studio</strong> to detect the hash mismatch!
+                    </p>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="field-label">Target Compromised File</label>
+                        <select id="threatFileSelect" class="select-input">
+                            <option value="">-- Choose file to simulate threat on --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-col">
+                        <label class="field-label">Simulated Threat Reason</label>
+                        <input type="text" id="threatReasonInput" class="text-input" value="Heuristic detection: Ransomware encryption detected on live sandbox file.">
+                    </div>
+                </div>
+
+                <div class="form-row" style="margin-top:8px;">
+                    <div class="form-col">
+                        <button class="btn btn-rose" onclick="simulateLiveTampering()" style="width:100%; height:42px;">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            </svg>
+                            <span>1. Corrupt Live Sandbox File (Simulate Attack)</span>
+                        </button>
+                    </div>
+                    <div class="form-col">
+                        <button class="btn btn-secondary" onclick="submitSimulatedThreatAlert()" style="width:100%; height:42px; border-color:var(--amber); color:#fde68a;">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                            <span>2. Engage Threat Lockdown (Block Poisoning)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="margin-top:24px; padding:18px; background:#0b111e; border:1px solid #1e293b; border-radius:10px;">
+                    <h5 style="color:var(--cyan); margin-bottom:10px; font-size:13px; text-transform:uppercase;">Demonstration Workflow Steps</h5>
+                    <ol style="margin-left:20px; font-size:13px; color:var(--text-muted); line-height:1.8;">
+                        <li><strong>Ingest:</strong> Upload a file in the "Upload & Ingest" tab (e.g. <code>student_report.txt</code>).</li>
+                        <li><strong>Snapshot:</strong> The vault auto-generates AES-256-GCM backup snapshot and SHA-256 baseline hash.</li>
+                        <li><strong>Tamper / Alert:</strong> Trigger threat alert above or edit the sandbox file manually.</li>
+                        <li><strong>Audit:</strong> Go to "Integrity Studio" & click "Audit All Files Now" to observe the cryptographic mismatch detection!</li>
+                        <li><strong>Rescue:</strong> Go to "Recovery Centre", select the known good snapshot, and restore with quarantine isolation.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 6: SECURITY AUDIT LOGS -->
+        <div id="tabAudit" class="tab-pane">
+            <div class="glass-card">
+                <div class="glass-card-header">
+                    <div class="glass-card-title">
+                        <h3>Security Audit & Forensic Telemetry</h3>
+                        <p>Immutable audit trail of authentication, backups, integrity checks, and recovery events</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="loadSecurityEvents()">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span>Refresh Logs</span>
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="cyber-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Event Type</th>
+                                <th>Outcome</th>
+                                <th>Actor ID</th>
+                                <th>Correlation ID</th>
+                                <th>Details / Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody">
+                            <tr>
+                                <td colspan="6" class="empty-state">
+                                    <p>Loading security audit telemetry...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- RAW API TELEMETRY COLLAPSIBLE INSPECTOR -->
+        <details class="telemetry-drawer">
+            <summary>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                    </svg>
+                    <span>Developer & Evaluator Telemetry: Last Raw API Response Payload</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); copyTelemetryJson();">Copy JSON</button>
+            </summary>
+            <pre class="telemetry-code" id="rawJsonOutput">Waiting for operational activity...</pre>
+        </details>
+
+    </main>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toastContainer"></div>
+
+    <!-- MODAL FOR SNAPSHOT QUICK RESTORE / VIEW -->
+    <div class="modal-overlay" id="quickModal" onclick="if(event.target===this) closeModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 id="modalTitle">File Snapshots</h4>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <p>Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div>
+            <strong>Ransomware Rescue – Protect the Student Vault</strong> &bull; BMS College of Engineering (BMSCE)
+        </div>
+        <div>
+            Defensive Cybersecurity Lab &bull; Authenticated Encryption: AES-256-GCM &bull; Hashing: SHA-256
+        </div>
+    </footer>
+
+    <!-- Separate Dashboard JavaScript -->
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
