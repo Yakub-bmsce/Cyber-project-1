@@ -1,25 +1,23 @@
 # Dockerfile for Ransomware Rescue - Student Vault
-# Enables running in containerized environments (Floci cloud environment) without host Python venv
+# Matches local Python 3.13 environment and runs cleanly in Floci/Docker without host venv
 
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
-# Install system dependencies
+# Install system utilities
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
-    git \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements and install
+# Install Python dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-RUN pip install --no-cache-dir boto3
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir "Flask>=3.0.0" "boto3>=1.34.0"
 
-# Copy application files
+# Copy application code, templates, static assets, and config
 COPY . .
 
-# Set environment defaults
 ENV FLOCI_ENV=true \
     PORT=5000 \
     PYTHONUNBUFFERED=1

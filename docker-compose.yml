@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Floci Cloud Emulator Service (provides local S3 and KMS emulation on port 4566)
   floci:
@@ -24,6 +22,8 @@ services:
       - floci
     ports:
       - "5000:5000"
+    env_file:
+      - .env
     environment:
       - FLOCI_ENV=true
       - FLOCI_ENDPOINT_URL=http://floci:4566
@@ -33,6 +33,10 @@ services:
       - AWS_DEFAULT_REGION=us-east-1
       - VAULT_STORAGE_MODE=floci_cloud_storage_adapter
     volumes:
+      - ./app.py:/app/app.py
+      - ./templates:/app/templates
+      - ./static:/app/static
+      - ./src:/app/src
       - ./runtime_vault:/app/runtime_vault
       - ./evidence:/app/evidence
     restart: unless-stopped

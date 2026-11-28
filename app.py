@@ -87,20 +87,39 @@ floci_bucket = os.environ.get("FLOCI_BUCKET_NAME") or os.environ.get("VAULT_CLOU
 if floci_endpoint:
     try:
         import boto3
+        from botocore.config import Config as BotoConfig
         s3_client = boto3.client(
             "s3",
             endpoint_url=floci_endpoint,
             aws_access_key_id=os.environ.get("AWS_ACCESS_KEY_ID", "test"),
             aws_secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY", "test"),
             region_name=os.environ.get("AWS_DEFAULT_REGION", "us-east-1"),
+            config=BotoConfig(s3={"addressing_style": "path"}, connect_timeout=3, read_timeout=5),
         )
-        storage_backend = FlociS3StorageAdapter(
-            bucket_name=floci_bucket,
-            endpoint_url=floci_endpoint,
-            client=s3_client,
-            verified=True,
-        )
-        print(f"[FLOCI ACTIVE] Connected to Floci Cloud Storage endpoint: {floci_endpoint} (Bucket: {floci_bucket})")
+        # Wait briefly for Floci container if just starting, and ensure bucket exists
+        floci_ready = False
+        for _attempt in range(5):
+            try:
+                existing_buckets = [b["Name"] for b in s3_client.list_buckets().get("Buckets", [])]
+                if floci_bucket not in existing_buckets:
+                    s3_client.create_bucket(Bucket=floci_bucket)
+                    print(f"[FLOCI] Created S3 bucket '{floci_bucket}'")
+                floci_ready = True
+                break
+            except Exception:
+                time.sleep(1)
+
+        if floci_ready:
+            storage_backend = FlociS3StorageAdapter(
+                bucket_name=floci_bucket,
+                endpoint_url=floci_endpoint,
+                client=s3_client,
+                verified=True,
+            )
+            print(f"[FLOCI ACTIVE] Connected to Floci Cloud Storage endpoint: {floci_endpoint} (Bucket: {floci_bucket})")
+        else:
+            print(f"[FLOCI NOTICE] Floci endpoint '{floci_endpoint}' not reachable yet; falling back to LocalVaultAdapter.")
+            storage_backend = None
     except Exception as exc:
         print(f"[FLOCI NOTICE] Floci endpoint '{floci_endpoint}' specified, falling back to secure LocalVaultAdapter ({exc})")
         storage_backend = None
